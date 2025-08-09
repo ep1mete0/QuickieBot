@@ -1,0 +1,16 @@
+numpy
+fastapi[standard]
+fastapi-crons
+langchain
+langchain-core
+langchain-google-genai
+hypercorn
+mysql-connector-python
+jinja2
+requests
+bcrypt
+langsmith
+httpx
+python-dotenv
+selenium
+Pillow
