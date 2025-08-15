@@ -4,7 +4,7 @@ from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse
 from fastapi_crons import Crons, get_cron_router
-from routes import chatbot, users, webhooks
+from routes import chatbot, users, webhooks, sql
 from connection_manager import connection_manager
 from fastapi.middleware.cors import CORSMiddleware
 from endpoint import endpoint_abandoned_cart, updated_notifications_cart_items
@@ -66,7 +66,7 @@ async def read_item(request: Request):
 # Rest API Routes
 app.include_router(users.router)
 app.include_router(chatbot.router)
-# app.include_router(sql.router)
+app.include_router(sql.router)
 app.include_router(webhooks.router)
 app.include_router(get_cron_router())
 

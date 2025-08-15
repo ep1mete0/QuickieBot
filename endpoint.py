@@ -219,12 +219,13 @@ def add_product_to_cart(product_id: int, quantity: int, user_id: int) -> str:
             }
             
             response = requests.get(url, params=params)
-            response_json = response.json()
-
-            return response_json
+            response = response.json()
+            
+            print("response cart:", response)
+            return True
     except Exception as e:
-        print("Error Cart->", e)
-        return "No se pudo agregar el producto al carrito."
+        print("Endpoint Add Cart:", e)
+        return False
 
 
 def get_user_orders(user_id: int) -> dict:
