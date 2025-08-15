@@ -1,7 +1,7 @@
 from langchain_core.tools import tool
 from endpoint import get_user_locations, get_user_orders as get_user_orders_endpoint
 
-@tool
+@tool(return_direct=True)
 def tool_display_orders(user_id: int) -> str:
     """Enseña las ordenes pendientes o en progreso a un usuario."""
     try:
@@ -76,16 +76,18 @@ def tool_display_orders(user_id: int) -> str:
         print(f"Error consultando órdenes: {e}")
         return "Tuve un pequeño problema consultando tus órdenes, pero no te preocupes, puedo ayudarte con algo más 😉"
 
-@tool
-def tool_confirm_order(user_id: int) -> str:
-    """Pregunta al usuario a que dirección quiere que se entregue su orden antes de continuar al pago."""
+@tool(return_direct=True)
+def tool_checkout(user_id: int) -> str:
+    """
+    Termina la orden del usuario cuando este listo para realizar el pago.
+    """
     try:
         locations = get_user_locations(user_id)
 
         if len(locations) == 0:
             return "Pa' llevarte eso al tiro, mándame la ubicación desde WhatsApp mismo 🔥"
         
-        return "a cuál de tus direcciones quieres que te llegue el corito hoy?"
+        return "¿A cuál de tus direcciones quieres que te llegue el corito hoy?"
     except Exception as e:
-        print(f"Error: {e}")
+        print(f"Error Tool 'tool_checkout': {e}")
         return "Tuve un pequeño problema con eso, pero no te apures, que pa' ayudarte con otra vaina siempre estoy ready 💪😉."

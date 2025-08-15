@@ -1,10 +1,7 @@
-import asyncio
 from pydantic import BaseModel
 from langchain_core.tools import tool
 from chains.chain_inmemory_store import vector_store
 from decimal import Decimal
-from concurrent.futures import ThreadPoolExecutor
-from functools import partial
 
 class Product(BaseModel):
     nombre_producto: str
@@ -21,7 +18,6 @@ def process_single_product(product: Product) -> dict:
             
             price_value = doc.metadata.get("price", "0")
             
-            # Convertir precio a float de manera segura
             try:
                 if isinstance(price_value, Decimal):
                     price_per_unit = float(price_value)
@@ -62,8 +58,7 @@ def process_single_product(product: Product) -> dict:
 @tool(return_direct=True)
 def tool_quote(products: list[Product]) -> str:
     """
-    Cotiza productos con el nombre especifico y cantidad.
-    Devuelve un resumen corto de los productos que si tenemos dispibles, los que no tenemos dispibles y el total de la cotización.
+    Realiza una cotización de multiples productos y devuelve un total.
     """
     try:
         results = [process_single_product(product) for product in products]

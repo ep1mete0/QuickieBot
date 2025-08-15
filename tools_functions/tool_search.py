@@ -1,4 +1,3 @@
-import asyncio
 from langchain_core.tools import tool
 from chains.chain_inmemory_store import vector_store
 
@@ -13,11 +12,10 @@ def tool_search(products: list[str]) -> str:
         docs = []
 
         for product in products:
-            results = vector_store.similarity_search(product, k=20)
-            if len(results) > 0:
-                docs.extend(results)
+            results = vector_store.similarity_search(product, k=10)
+            docs.extend(results)
 
-        return results
+        return docs
     except Exception as e:
-        print(f"Error buscando producto '{product}': {e}")
+        print(f"Error Tool 'tool_search'({product}): {e}")
         return []

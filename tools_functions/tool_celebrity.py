@@ -1,7 +1,7 @@
 from langchain_core.tools import tool
 
 @tool
-async def tool_celebrity(product: str, celebrity: str) -> str:
+def tool_celebrity(product: str, celebrity: str) -> str:
     """Lanza una recomendación personalizada como si viniera de una celebridad.
     Ideal para sorprender al usuario con un consejo, producto o sugerencia con el estilo y voz de una figura famosa.
     
@@ -14,7 +14,6 @@ async def tool_celebrity(product: str, celebrity: str) -> str:
     """
 
     try:
-        # Diccionario de celebridades con sus preferencias y estilos
         celebrity_preferences = {
             "james bond": {
                 "style": "sofisticado y elegante",
