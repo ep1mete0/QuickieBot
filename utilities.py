@@ -72,3 +72,18 @@ def convertir_webp_a_jpg(url: str):
     except Exception as e:
         print(f"Error al procesar la imagen {url}: {str(e)}")
         return url
+
+buttons = [
+    {
+        "type": "reply",
+        "reply": {"id": "confirm_payment", "title": "💵 Continuar al pago"}
+    },
+    {
+        "type": "reply",
+        "reply": {"id": "add_new_location", "title": "➕ Nueva dirección"}
+    },
+    {
+        "type": "reply",
+        "reply": {"id": "change_location", "title": "🔄 Cambiar dirección"}
+    }
+]

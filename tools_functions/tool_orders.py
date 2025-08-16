@@ -1,5 +1,9 @@
 from langchain_core.tools import tool
-from endpoint import get_user_locations, get_user_orders as get_user_orders_endpoint
+from langchain_core.runnables import RunnableConfig
+from endpoint import get_user_orders as get_user_orders_endpoint
+from utilities import buttons
+from messages.cart_list import return_cart_items
+from whatsapp_service import whatsapp_service
 
 @tool(return_direct=True)
 def tool_display_orders(user_id: int) -> str:
@@ -77,17 +81,35 @@ def tool_display_orders(user_id: int) -> str:
         return "Tuve un pequeño problema consultando tus órdenes, pero no te preocupes, puedo ayudarte con algo más 😉"
 
 @tool(return_direct=True)
-def tool_checkout(user_id: int) -> str:
+async def show_resume(config: RunnableConfig) -> str:
     """
-    Termina la orden del usuario cuando este listo para realizar el pago.
+    Muestra el resumen FINAL del pedido e inicia el último paso del proceso de checkout.
+
+    Esta herramienta es CRÍTICA y solo debe usarse cuando el cliente ha confirmado que está 100% listo para pagar.
+    
+    Envía al cliente un mensaje con el desglose del total (subtotal, envío, etc.) y presenta tres botones interactivos para la acción final:
+    1. '💵 Continuar al pago'
+    2. '➕ Nueva dirección'
+    3. '🔄 Cambiar dirección'
     """
     try:
-        locations = get_user_locations(user_id)
+        wa_id = config["metadata"]["wa_id"]
+        user_id = config["metadata"]["user_id"]
 
-        if len(locations) == 0:
-            return "Pa' llevarte eso al tiro, mándame la ubicación desde WhatsApp mismo 🔥"
+        response_cart = return_cart_items(user_id)
         
-        return "¿A cuál de tus direcciones quieres que te llegue el corito hoy?"
+        print("response_cart:", response_cart)
+
+        if len(response_cart.get("items")) == 0:
+            return response_cart.get("text")
+
+        await whatsapp_service.send_interactive_buttons(
+            to=wa_id,
+            body_text=response_cart.get("text"),
+            buttons=[buttons[1]] if len(response_cart.get("locations")) == 0 else buttons
+        )
+        
+        return response_cart.get("text")
     except Exception as e:
-        print(f"Error Tool 'tool_checkout': {e}")
-        return "Tuve un pequeño problema con eso, pero no te apures, que pa' ayudarte con otra vaina siempre estoy ready 💪😉."
+        print(f"Error en la herramienta show_resume: {e}")
+        return "Error al mostrar el resumen final."
