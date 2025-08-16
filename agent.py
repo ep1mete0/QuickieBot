@@ -27,10 +27,10 @@ async def agent(wa_id: str, user_id: int, name: str, query: str) -> list:
     
     last_message_content = messages["messages"][-1].content if messages["messages"] else ""
     
-    if re.search(r"Resumen:", last_message_content.strip()):
+    if re.search(r"Asi va tu carrito:", last_message_content.strip()):
         return None
     
-    if re.search(r"Imagen del producto enviada:", last_message_content.strip()):
+    if re.search(r"Imagen de la prenda enviada:", last_message_content.strip()):
         return None
 
     return [

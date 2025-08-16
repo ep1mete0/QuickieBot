@@ -5,7 +5,7 @@ from whatsapp_service import whatsapp_service
 from utilities import convertir_webp_a_jpg
 
 @tool
-async def show_products(products: list[str]) -> str:
+async def show_product(products: list[str]) -> str:
     """
     Busca productos en el catálogo de la tienda para saber si están disponibles.
     Presenta los productos con el siguiente formato siempre: '*Nombre producto:* x und = RD$10'.
@@ -15,10 +15,10 @@ async def show_products(products: list[str]) -> str:
         docs = []
 
         for product in products:
-            results = await vector_store.asimilarity_search(product, k=10)
+            results = await vector_store.asimilarity_search(product, k=15)
             docs.extend(results)
 
-        return docs
+        return [doc.page_content for doc in docs]
     except Exception as e:
         print(f"Error Tool 'show_products'({product}): {e}")
         return []
@@ -39,11 +39,11 @@ async def show_product_image(product_name: str, config: RunnableConfig) -> str:
     try:
 
         wa_id = config["metadata"]["wa_id"]
-        docs = await vector_store.asimilarity_search(product_name, k=1)
+        docs = await vector_store.asimilarity_search(product_name, k=3)
         
         if not docs or len(docs) == 0:
             return "No encontré ese producto en el catálogo, pero no te apures, tenemos muchas otras opciones 🔍"
-        
+
         doc = docs[0]
 
         image_path = convertir_webp_a_jpg(doc.metadata.get('image_path'))

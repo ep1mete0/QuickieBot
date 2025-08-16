@@ -83,9 +83,8 @@ def tool_display_orders(user_id: int) -> str:
 @tool(return_direct=True)
 async def show_resume(config: RunnableConfig) -> str:
     """
-    Muestra el resumen FINAL del pedido e inicia el último paso del proceso de checkout.
-
-    Esta herramienta es CRÍTICA y solo debe usarse cuando el cliente ha confirmado que está 100% listo para pagar.
+    Muestra el resumen del pedido e inicia  paso del proceso de checkout.
+    También sirve para enseñar el carrito.
     
     Envía al cliente un mensaje con el desglose del total (subtotal, envío, etc.) y presenta tres botones interactivos para la acción final:
     1. '💵 Continuar al pago'

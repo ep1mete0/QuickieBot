@@ -14,13 +14,11 @@ class Product(BaseModel):
 async def tool_add_cart(products: list[Product], config: RunnableConfig) -> str:
     """
     Agrega un artículo específico al carrito de compras.
-    Úsala cuando el usuario quiera añadir un producto y ya se tenga el nombre del producto (product_name) y la cantidad (quantity).
+    Úsala cuando el usuario quiera añadir un producto y ya se tenga el nombre del producto exacto (product_name) y la cantidad (quantity).
     Busca el producto más similar por su nombre en el catálogo.
     """
     try:
         user_id = config["metadata"]["user_id"]
-
-        name: str | None = None
 
         for product in products:
             results = await vector_store.asimilarity_search(product.name, k=1)
@@ -31,25 +29,22 @@ async def tool_add_cart(products: list[Product], config: RunnableConfig) -> str:
                 user_id=user_id
             )
 
-            name = results[0]["metadata"].get("name")
-   
-        if name:
-            return f"Producto *{name}* agregado al carrito"
-        else:
-            return f"Parece que no encontramos *{name}* en el catalogo."
+        return f"Producto *{product.name}* agregado al carrito"
     except Exception as e:
+        print("Error add cart:", e)
         return "Tuve un pequeño problema con eso, pero no te apures, que pa' ayudarte con otra vaina siempre estoy ready 💪😉."
 
 
-@tool(return_direct=True)
+@tool
 def tool_clear_cart(user_id: int) -> str:
     """
     Vacía completamente el carrito de compras del cliente.
     Útil cuando el usuario quiere eliminar todos los artículos de su carrito y empezar de nuevo.
     """
     try:
-        clear_cart(user_id)
-        return return_cart_items(user_id)
+        clear_cart(user_id=user_id)
+        
+        return "Carrito vaciado."
     except Exception as e:
         print(f"Error limpiando carrito: {e}")
         return "Tuve un pequeño problema con eso, pero no te apures, que pa' ayudarte con otra vaina siempre estoy ready 💪😉."

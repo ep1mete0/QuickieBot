@@ -30,28 +30,28 @@ def tool_add_location() -> str:
         print("Error Tool New Location:", e)
         return "😕 No pude agregar la nueva ubicación. Intenta otra vez, por fa."
 
-@tool(return_direct=True)
-def tool_change_location() -> str:
-    """
-    Usa esta herramienta cuando el cliente quiera **cambiar la dirección de entrega** pa’ otra que ya tiene guardada. 🔄🏠
+# @tool(return_direct=True)
+# def tool_change_location() -> str:
+#     """
+#     Usa esta herramienta cuando el cliente quiera **cambiar la dirección de entrega** pa’ otra que ya tiene guardada. 🔄🏠
 
-    Escenarios comunes:
-      - "Mándamelo a casa de mi mamá"
-      - "Estoy en el trabajo ahora"
-      - "Quiero enviarlo a otra dirección"
+#     Escenarios comunes:
+#       - "Mándamelo a casa de mi mamá"
+#       - "Estoy en el trabajo ahora"
+#       - "Quiero enviarlo a otra dirección"
 
-    Esta herramienta no cambia directamente la dirección, sino que **le pregunta al cliente cuál de sus ubicaciones registradas quiere usar** hoy.
+#     Esta herramienta no cambia directamente la dirección, sino que **le pregunta al cliente cuál de sus ubicaciones registradas quiere usar** hoy.
 
-    Ideal para seguir el flow conversacional tipo:
-        "¿A cuál de tus direcciones quieres que te llegue el corito hoy? 🔥"
+#     Ideal para seguir el flow conversacional tipo:
+#         "¿A cuál de tus direcciones quieres que te llegue el corito hoy? 🔥"
 
-    Args:
-        user_id (int): El ID único del cliente actual.
+#     Args:
+#         user_id (int): El ID único del cliente actual.
 
-    Returns:
-        str: Pregunta para que el cliente elija una dirección, o mensaje de error si algo falla.
-    """
-    try:
-        return "¿A cuál de tus direcciones quieres que te llegue el corito hoy? 🔥"
-    except Exception as e:
-        return "😕 No pude solicitar el cambio de ubicación. Intenta otra vez, por fa."
+#     Returns:
+#         str: Pregunta para que el cliente elija una dirección, o mensaje de error si algo falla.
+#     """
+#     try:
+#         return "¿A cuál de tus direcciones quieres que te llegue el corito hoy? 🔥"
+#     except Exception as e:
+#         return "😕 No pude solicitar el cambio de ubicación. Intenta otra vez, por fa."
