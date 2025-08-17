@@ -71,7 +71,7 @@ async def show_product_image(product_name: str, config: RunnableConfig) -> str:
             to=wa_id,
             media_type="image",
             media_url=image_path,
-            caption=f"*{doc.metadata.get("name")}*"
+            caption=f"*{doc.metadata.get("name")}:* {doc.metadata.get("price")}"
         )
         
         return f"Imagen de la prenda enviada: ![Imagen]({doc.metadata.get('image_path')}) **{doc.metadata.get('name')}:** {doc.metadata.get('price')}"
