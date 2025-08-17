@@ -468,6 +468,8 @@ def update_apartment_address(user_id: int, tag_location: str, type_location: str
         cursor.close()
         conn.close()
 
+        set_default_address(user_id, address_id)
+
         return {
             "status": "success",
             "message": "Dirección actualizada correctamente",

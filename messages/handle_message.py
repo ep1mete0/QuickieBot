@@ -12,6 +12,7 @@ from endpoint import (
 from langchain_core.messages import HumanMessage, AIMessage
 from messages.handle_message_type import handle_message_type
 from messages.cart_list import return_cart_items
+from messages.resume import show_resume
 from messages.background import background
 from agent import agent
 from utilities import buttons
@@ -120,29 +121,35 @@ async def handle_message(wa_id: str, message: dict):
                 )
             
             elif button_id == "add_new_location":
-                await whatsapp_service.send_location_request(
-                    to=wa_id,
-                    body_text="📍 Mándame la ubicación",
-                )
+                try:
+                    await whatsapp_service.send_location_request(
+                        to=wa_id,
+                        body_text="📍 Mándame la ubicación",
+                    )
+                except Exception as e:
+                    print("Error add new location:", e)
             
             elif button_id == "change_location":
-                locations = get_user_locations(user.get("id"), json_format=True)
+                try:
+                    locations = get_user_locations(user.get("id"), json_format=True)
 
-                sections = [
-                    {
-                    "title": "Ubicaciones de entrega",
-                    "rows": [{"id": str(location["id"]), "title": location["label"][:24], "description": location["address_line"][:72] if location["address_line"] else ""} for location in locations]
-                    }
-                ]
+                    sections = [
+                        {
+                        "title": "Ubicaciones de entrega",
+                        "rows": [{"id": str(location["id"]), "title": location["label"][:24], "description": location["address_line"][:72] if location["address_line"] else "Sin detalles"} for location in locations[:9]]
+                        }
+                    ]
 
-                await whatsapp_service.send_interactive_list(
-                    to=wa_id,
-                    header_text="📦 Cambiar dirección",
-                    body_text="Selecciona una de tus direcciones guardadas.",
-                    footer_text="Toca 'Escoger' para continuar 🚀",
-                    button_text="Escoger",
-                    sections=sections
-                )
+                    await whatsapp_service.send_interactive_list(
+                        to=wa_id,
+                        header_text="📦 Cambiar dirección",
+                        body_text="Selecciona una de tus direcciones guardadas.",
+                        footer_text="Toca 'Escoger' para continuar 🚀",
+                        button_text="Escoger",
+                        sections=sections
+                    )
+                except Exception as e:
+                    print("Error change location:", e)
 
         elif message_type == "interactive" and message.get("interactive", {}).get("type", "") == "nfm_reply":
             interactive_message = message.get("interactive", {})
@@ -155,77 +162,85 @@ async def handle_message(wa_id: str, message: dict):
 
             type_location = response.get("type_location", None)
 
-
-
             if type_location == "house" or type_location == "business":
-                tag_location = response.get("tag_location", "Nueva dirección")
-                house_number = response.get("house_number", None)
-                house_references = response.get("house_references", None)
-                
-                response_address = update_house_address(
-                    user.get("id"),
-                    tag_location,
-                    type_location,
-                    house_number,
-                    house_references
-                )
-                print("response_address:", response_address)
+                try:
+                    tag_location = response.get("tag_location", "Nueva dirección")
+                    house_number = response.get("house_number", None)
+                    house_references = response.get("house_references", None)
+                    
+                    update_house_address(
+                        user.get("id"),
+                        tag_location,
+                        type_location,
+                        house_number,
+                        house_references
+                    )
+  
+                    await show_resume(user_id=user.get("id"), wa_id=wa_id)
+                except Exception as e:
+                    print("Error House And Business Created:", e)
 
             elif type_location == "apartment":
-                tag_location = response.get("tag_location", None)
-                apartment_name = response.get("apartment_name", None)
-                apartment_number = response.get("apartment_number", None)
-                apartment_references = response.get("apartment_references", None)
-                
-                response_address = update_apartment_address(
-                    user.get("id"),
-                    tag_location,
-                    type_location,
-                    apartment_name,
-                    apartment_number,
-                    apartment_references
-                )
-                print("response_address:", response_address)
+                try:
+                    tag_location = response.get("tag_location", None)
+                    apartment_name = response.get("apartment_name", None)
+                    apartment_number = response.get("apartment_number", None)
+                    apartment_references = response.get("apartment_references", None)
+                    
+                    update_apartment_address(
+                        user.get("id"),
+                        tag_location,
+                        type_location,
+                        apartment_name,
+                        apartment_number,
+                        apartment_references
+                    )
+                    
+                    await show_resume(user_id=user.get("id"), wa_id=wa_id)
+                except Exception as e:
+                    print("Error Apartment Created:", response)
             
+
             elif response.get("improvement_feedback", None):
-                print("Response FeedBack:", response)
-                await whatsapp_service.send_message(wa_id, "Tu opinión no es solo un número, es una guía para seguir cocinando experiencias de otro nivel. 🍽️🔥 Si te gustó, genial. Si no tanto, estamos aquí para mejorar. ¡Vamos con toda!", message_id)
+                try:
+                    print("Response FeedBack:", response)
+                    await whatsapp_service.send_message(wa_id, "Tu opinión no es solo un número, es una guía para seguir cocinando experiencias de otro nivel. 🍽️🔥 Si te gustó, genial. Si no tanto, estamos aquí para mejorar. ¡Vamos con toda!", message_id)
+                except Exception as e:
+                    print("Error FeedBack Message:", response)
 
             else:
-                name = response.get("name", "")
-                email = response.get("email", "")
-                password = response.get("password", "")
-                date_of_birth = response.get("date_of_birth", "")
-                preferences = response.get("preferences", [])
+                try:
+                    name = response.get("name", "")
+                    email = response.get("email", "")
+                    password = response.get("password", "")
+                    date_of_birth = response.get("date_of_birth", "")
+                    preferences = response.get("preferences", [])
 
-                response_user = register_user(name, email, password, wa_id, date_of_birth, preferences)
-                print("response_user:", response_user)
+                    register_user(name, email, password, wa_id, date_of_birth, preferences)
 
+                    await whatsapp_service.send_message(
+                        to=wa_id,
+                        body="¡Bienvenido al corillo, mi rey! 🎉 Ya estás dentro.\n\n¿Quieres la experiencia nivel leyenda?\n👉 Descarga la app y llévate el sazón pa' donde vayas.\n\n*Android:* https://play.google.com/store/apps/details?id=com.quickstoreandroid\n*iOS:* https://apps.apple.com/do/app/quickie/id1610885692",
+                        message_id=message_id
+                    )
+                except Exception as e:
+                    print("Error register message:", e)
 
-        #List Reply Messages
         elif message_type == "interactive" and message.get("interactive", {}).get("type", "") == "list_reply":
-            interactive_message = message.get("interactive", {})
-            list_reply = interactive_message.get("list_reply", {})
-            id = list_reply.get("id", None)
+            try:
+                interactive_message = message.get("interactive", {})
+                list_reply = interactive_message.get("list_reply", {})
+                id = list_reply.get("id", None)
 
-            await whatsapp_service.mark_as_read(message["id"])
-            await whatsapp_service.send_typing_indicator(message["id"])
+                await whatsapp_service.mark_as_read(message["id"])
+                await whatsapp_service.send_typing_indicator(message["id"])
 
-
-            if id is not None:
                 loop = asyncio.get_event_loop()
                 await loop.run_in_executor(None, set_default_address, user.get("id"), id)
-            
-            response_cart = return_cart_items(user_id=user.get("id"))
-
-            if len(response_cart.get("items")) == 0:
-                return response_cart.get("text")
-
-            await whatsapp_service.send_interactive_buttons(
-                to=wa_id,
-                body_text=response_cart.get("text"),
-                buttons=[buttons[1]] if len(response_cart.get("locations")) == 0 else buttons
-            )
+                
+                await show_resume(user_id=user.get("id"), wa_id=wa_id)
+            except Exception as e:
+                print("Error set location:", e)
 
     except Exception as e:
         print("Error in handle_message:", e)
