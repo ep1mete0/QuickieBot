@@ -16,7 +16,7 @@ def show_product(products: list[str]) -> str:
         docs = []
 
         for product in products:
-            results = vector_store.similarity_search(product, k=20)
+            results = vector_store.similarity_search(product, k=25)
             docs.extend(results)
 
         # print("docs length:", len(docs))
