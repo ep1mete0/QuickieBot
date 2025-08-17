@@ -213,7 +213,7 @@ def add_product_to_cart(product_id: int, quantity: int, user_id: int) -> str:
             url = "https://quickie.com.do/api/chatbot/cart.php"
             params = {
                 "action": "add",
-                "user_id": int(user_id),
+                "user_id": user_id,
                 "product_id": product_id,
                 "quantity": int(quantity)
             }
