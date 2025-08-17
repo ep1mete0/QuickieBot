@@ -7,7 +7,8 @@ from utilities import convertir_webp_a_jpg
 @tool
 def show_product(products: list[str]) -> str:
     """
-    Busca productos en el catálogo de la tienda para saber si están disponibles.
+    Busca productos en el catálogo de la tienda para verificar su disponibilidad, obtener información y precios.
+    Esta herramienta puede ser usada para responder a preguntas sobre la existencia de productos específicos o para buscar productos en una categoría.
     Presenta los productos con el siguiente formato siempre: '*Nombre producto:* x und = RD$10'.
     No enseñes imagenes en esta herramienta.
     """
@@ -19,7 +20,7 @@ def show_product(products: list[str]) -> str:
             docs.extend(results)
 
         print("docs length:", len(docs))
-        print("docs:", docs)
+        # print("docs:", docs)
 
         return docs
     except Exception as e:
