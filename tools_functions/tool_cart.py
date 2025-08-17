@@ -11,17 +11,17 @@ class Product(BaseModel):
 
 
 @tool
-async def tool_add_cart(products: list[Product], config: RunnableConfig) -> str:
+def tool_add_cart(products: list[Product], config: RunnableConfig) -> str:
     """
     Agrega un artículo específico al carrito de compras.
     Úsala cuando el usuario quiera añadir un producto y ya se tenga el nombre del producto exacto (product_name) y la cantidad (quantity).
-    Busca el producto más similar por su nombre en el catálogo.
+    Siempre confirma el producto antes de añadirlo al carrito.
     """
     try:
         user_id = config["metadata"]["user_id"]
 
         for product in products:
-            results = await vector_store.asimilarity_search(product.name, k=1)
+            results = vector_store.similarity_search(product.name, k=1)
 
             add_product_to_cart(
                 product_id=int(results[0].id),
