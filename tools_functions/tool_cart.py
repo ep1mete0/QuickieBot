@@ -13,9 +13,9 @@ class Product(BaseModel):
 @tool
 def tool_add_cart(products: list[Product], config: RunnableConfig) -> str:
     """
-    Agrega un artículo específico al carrito de compras.
-    Úsala cuando el usuario quiera añadir un producto y ya se tenga el nombre del producto exacto (product_name) y la cantidad (quantity).
-    Siempre confirma el producto antes de añadirlo al carrito.
+    Añade un producto al carrito de compras del usuario.
+    Usa esta herramienta solo cuando el usuario ha especificado el nombre exacto de un producto y la cantidad deseada.
+    Requiere los parámetros 'product_name' (str) y 'quantity' (int).
     """
     try:
         user_id = config["metadata"]["user_id"]
