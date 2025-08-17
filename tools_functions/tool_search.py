@@ -19,7 +19,7 @@ def show_product(products: list[str]) -> str:
             results = vector_store.similarity_search(product, k=20)
             docs.extend(results)
 
-        print("docs length:", len(docs))
+        # print("docs length:", len(docs))
         # print("docs:", docs)
 
         return docs
@@ -43,12 +43,27 @@ async def show_product_image(product_name: str, config: RunnableConfig) -> str:
     try:
 
         wa_id = config["metadata"]["wa_id"]
-        docs = await vector_store.asimilarity_search(product_name, k=3)
+        docs = vector_store.similarity_search(product_name, k=10)
         
         if not docs or len(docs) == 0:
             return "No encontré ese producto en el catálogo, pero no te apures, tenemos muchas otras opciones 🔍"
 
-        doc = docs[0]
+        # Filtrar por el nombre exacto del producto
+        matching_doc = None
+        for doc in docs:
+            doc_name = doc.metadata.get('name', '').lower().strip()
+            search_name = product_name.lower().strip()
+            
+            # Buscar coincidencia exacta o muy cercana
+            if doc_name == search_name or search_name in doc_name or doc_name in search_name:
+                matching_doc = doc
+                break
+        
+        if not matching_doc:
+            # Si no hay coincidencia exacta, usar el primer resultado más similar
+            matching_doc = docs[0]
+        
+        doc = matching_doc
 
         image_path = convertir_webp_a_jpg(doc.metadata.get('image_path'))
             
