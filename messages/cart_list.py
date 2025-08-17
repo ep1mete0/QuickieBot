@@ -1,7 +1,5 @@
-from whatsapp_service import whatsapp_service
 from endpoint import get_cart_items as get_cart_items_endpoint, get_user_locations as get_user_locations_endpoint
 
-# Retorna el carrito de compras
 def return_cart_items(user_id: int, title: str | None = None) -> str:
     cart_items = get_cart_items_endpoint(user_id)
     cart_response = cart_items.get("cart")
@@ -49,23 +47,8 @@ def return_cart_items(user_id: int, title: str | None = None) -> str:
     else:
         response += f"*Total:* RD${float(amount_total)}"
     
-    return response
-
-
-async def cart_list_message(wa_id: str, user_id: int, name, description, message_id):
-    try:
-        cart_str = return_cart_items(user_id)
-        
-        await whatsapp_service.send_message(wa_id, cart_str, message_id)
-    except Exception as e:
-        print(e)
-        return {
-            "status": "error",
-            "message": "Upps, ha ocurrido un error, por favor intenta nuevamente",
-            "error": str(e)
-        }
-    
     return {
-        "status": "success",
-        "message": "Listo, hemos enviado la lista de productos"
+        "text": response,
+        "locations": locations,
+        "items": cart
     }

@@ -1,36 +1,39 @@
-from langchain_core.prompts import ChatPromptTemplate
+import re
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.prebuilt import create_react_agent
 from langchain_core.messages import HumanMessage, AIMessage
-from langchain.agents import create_tool_calling_agent, AgentExecutor
 from llm import llm
 from tools import tools
-from endpoint import format_messages
+
+system_message = ""
 
 with open("system_prompt.txt", "r", encoding="utf-8") as file:
-    system_prompt = file.read()
+    system_message = file.read()
 
-async def agent(user_id: int, user_name: str, wa_id: str, user_messages: list, human_prompt: str):
-    prompt_template = ChatPromptTemplate.from_messages(
-        [
-            ("system", system_prompt),
-            ("placeholder", "{chat_history}"),
-            ("human", "{input}"),
-            ("placeholder", "{agent_scratchpad}"),
-        ]
+memory = MemorySaver()
+
+async def agent(wa_id: str, user_id: int, name: str, query: str) -> list:
+    langgraph_agent_executor = create_react_agent(
+        model=llm,
+        tools=tools,
+        prompt=system_message,
+        checkpointer=memory,
+        debug=False
     )
 
-    agent = create_tool_calling_agent(llm, tools, prompt_template)
+    config = {"configurable": {"thread_id": wa_id, "wa_id": wa_id, "name": name, "user_id": user_id}}
 
-    agent_executor = AgentExecutor(agent=agent, tools=tools, verbose=False)
-
-    ai_response = await agent_executor.ainvoke({
-        "input": human_prompt,
-        "chat_history": format_messages(messages=user_messages),
-        "user_id": str(user_id),
-        "user_name": user_name,
-        "whatsapp_id": wa_id
-    })
+    messages = await langgraph_agent_executor.ainvoke({"messages": [("user", query)]}, config)
     
+    last_message_content = messages["messages"][-1].content if messages["messages"] else ""
+    
+    if re.search(r"Asi va tu carrito:", last_message_content.strip()):
+        return None
+    
+    if re.search(r"Imagen de la prenda enviada:", last_message_content.strip()):
+        return None
+
     return [
-        HumanMessage(content=human_prompt),
-        AIMessage(content=ai_response["output"])
+        HumanMessage(content=query),
+        AIMessage(content=messages["messages"][-1].content)
     ]

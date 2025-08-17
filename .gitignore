@@ -16,3 +16,4 @@ pycache
 __pycache__
 cron_state.db
 cron_state
+audios
