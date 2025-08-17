@@ -18,7 +18,11 @@ def return_cart_items(user_id: int, title: str | None = None) -> str:
         response += "- *\"Algo pa' picar\"*\n\n"
         response += "Estare encantado de ayudarte 😊\n\n"
 
-        return response
+        return {
+            "text": response,
+            "locations": locations,
+            "items": cart
+        }
 
     # Si el carrito no esta vacio
     response = title if title else "*Asi va tu carrito: 🛒*\n\n"
