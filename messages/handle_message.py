@@ -131,7 +131,7 @@ async def handle_message(wa_id: str, message: dict):
                 sections = [
                     {
                     "title": "Ubicaciones de entrega",
-                    "rows": [{"id": str(location["id"]), "title": location["label"][:24], "description": location["address_line"][:72] if location["address_line"] else location["address_details"][:72]} for location in locations]
+                    "rows": [{"id": str(location["id"]), "title": location["label"][:24], "description": location["address_line"][:72] if location["address_line"] else ""} for location in locations]
                     }
                 ]
 
