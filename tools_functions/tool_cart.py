@@ -36,12 +36,14 @@ def tool_add_cart(products: list[Product], config: RunnableConfig) -> str:
 
 
 @tool
-def tool_clear_cart(user_id: int) -> str:
+def tool_clear_cart(config: RunnableConfig) -> str:
     """
     Vacía completamente el carrito de compras del cliente.
     Útil cuando el usuario quiere eliminar todos los artículos de su carrito y empezar de nuevo.
     """
     try:
+        user_id = config["metadata"]["user_id"]
+        
         clear_cart(user_id=user_id)
         
         return "Carrito vaciado."
