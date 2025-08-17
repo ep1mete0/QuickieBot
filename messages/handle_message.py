@@ -9,59 +9,24 @@ from endpoint import (
     update_house_address,
     register_user
 )
+from langchain_core.messages import HumanMessage, AIMessage
 from messages.handle_message_type import handle_message_type
 from messages.cart_list import return_cart_items
+from messages.background import background
 from agent import agent
 from utilities import buttons
 from whatsapp_service import whatsapp_service
-
-# async def save_list_messages(wa_id: str, ai_messages: list):
-#     for ai_message in ai_messages:
-#         try:
-#             if ai_message.type == "human":
-#                 loop = asyncio.get_event_loop()
-#                 new_message = await loop.run_in_executor(None, save_message_to_db, (wa_id, None, ai_message.content, False, None, None, None, None))
-                
-#                 await connection_manager.send_message_to_all_users({
-#                     "type": "message",
-#                     **new_message,
-#                     "created_at": str(new_message["created_at"])
-#                 })
-
-#             elif ai_message.type == "ai":
-#                 loop = asyncio.get_event_loop()
-#                 new_message = await loop.run_in_executor(None, save_message_to_db, (wa_id, wa_id, ai_message.content, True, None, None, None, json.dumps(ai_message.tool_calls)))
-
-#                 await connection_manager.send_message_to_all_users({
-#                     "type": "message",
-#                     **new_message,
-#                     "created_at": str(new_message["created_at"])
-#                 })
-                        
-#             else:
-#                 loop = asyncio.get_event_loop()
-#                 await loop.run_in_executor(None, save_message_to_db, (wa_id, wa_id, ai_message.content, True, ai_message.name, ai_message.tool_call_id, json.dumps(ai_message.args), None))
-
-#         except Exception as e:
-#             print("Error on message:", e)
 
 async def handle_message(wa_id: str, message: dict):
     try:
         loop = asyncio.get_event_loop()
         user = await loop.run_in_executor(None, check_user_registered, wa_id)
-        print("User:", user)
-        print("Message:", message)
-        
 
         # Chatbot Disabled
         if user.get("enabled") is False:
             message_text = await handle_message_type(message)
-
-            # await save_list_messages(wa_id, [
-            #     HumanMessage(content=message_text)
-            # ])
-            
-            return        
+            await background(wa_id, ai_messages=[])
+            return
         
         message_id = message.get("id", None)
         message_type = message.get("type", None)
@@ -69,17 +34,12 @@ async def handle_message(wa_id: str, message: dict):
         if message_type in {"text", "audio", "reaction"}:
             # Message Text
             message_text = await handle_message_type(message)
-            
-            #Read
+
             await whatsapp_service.mark_as_read(message["id"])
-            
-            #Indicator
             await whatsapp_service.send_typing_indicator(message["id"])
 
             #LLM
             ai_messages = await agent(wa_id, user.get("id"), user.get("name"), message_text)
-            
-            print("ai_messages", ai_messages[1].content)
 
             await whatsapp_service.send_message(
                 to=wa_id,
@@ -87,15 +47,69 @@ async def handle_message(wa_id: str, message: dict):
                 message_id=message_id
             )
 
+            # Save Messages
+            await background(wa_id, [
+                HumanMessage(content=ai_messages[0].content),
+                AIMessage(content=ai_messages[1].content)
+            ])
+
+        elif message_type == "location":
+            location = message.get("location", {})
+            address = location.get("address", "Pendiente")
+            latitude = location.get("latitude", None)
+            longitude = location.get("longitude", None)
+            name = location.get("name", "Nueva dirección")
+
+            await whatsapp_service.mark_as_read(message_id)
+            await whatsapp_service.send_typing_indicator(message_id=message_id)
+
+            loop = asyncio.get_event_loop()
+            await loop.run_in_executor(None, add_address, user.get("id"), name, address, latitude, longitude)
+
+
+            await background(wa_id, [
+                HumanMessage(content=name + " " + address)
+            ])
+
+            await whatsapp_service.send_template({
+                "messaging_product": "whatsapp",
+                "recipient_type": "individual",
+                "to": wa_id,
+                "type": "template",
+                "template": {
+                    "name": "complete_address_production",
+                    "language": {
+                        "code": "en"
+                    },
+                    "components": [
+                        {
+                            "type": "button",
+                            "sub_type": "flow",
+                            "index": "0",
+                            "parameters": [
+                                {
+                                    "type": "action",
+                                    "action": {
+                                        "flow_token": "token_1234567890",
+                                        "flow_action_data": {
+                                            "id": "1264305595402837",
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            })
+
         elif message_type == "interactive" and message.get("interactive", {}).get("type", "") == "button_reply":
             interactive_message = message.get("interactive", {})
             button_reply = interactive_message.get("button_reply", {})
             button_id = button_reply.get("id", "")
             
             await whatsapp_service.mark_as_read(message_id)
-            
             await whatsapp_service.send_typing_indicator(message_id=message_id)
-
+            
             if button_id == "confirm_payment":
                 await whatsapp_service.send_cta_url(
                     to=wa_id,
@@ -130,63 +144,18 @@ async def handle_message(wa_id: str, message: dict):
                     sections=sections
                 )
 
-        elif message_type == "location":
-            location = message.get("location", {})
-            address = location.get("address", "Pendiente")
-            latitude = location.get("latitude", None)
-            longitude = location.get("longitude", None)
-            name = location.get("name", "Nueva dirección")
-
-            #1. Save Location
-            loop = asyncio.get_event_loop()
-            await loop.run_in_executor(None, add_address, user.get("id"), name, address, latitude, longitude)
-
-
-            # 2. Save Messages
-            # await save_list_messages(wa_id, [
-            #     HumanMessage(content="Ubicación compartida: " + name + " " + address),
-            #     AIMessage(content="*¡Ubicación recibida!* Ahora danos un par de pistas para evitar jugar escondidas 😉.")
-            # ])
-
-            # 3. Complete Locations
-            await whatsapp_service.send_template({
-                "messaging_product": "whatsapp",
-                "recipient_type": "individual",
-                "to": wa_id,
-                "type": "template",
-                "template": {
-                    "name": "complete_address_production",
-                    "language": {
-                        "code": "en"
-                    },
-                    "components": [
-                        {
-                            "type": "button",
-                            "sub_type": "flow",
-                            "index": "0",
-                            "parameters": [
-                                {
-                                    "type": "action",
-                                    "action": {
-                                        "flow_token": "token_1234567890",
-                                        "flow_action_data": {
-                                            "id": "1264305595402837",
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    ]
-                }
-            })
-
         elif message_type == "interactive" and message.get("interactive", {}).get("type", "") == "nfm_reply":
             interactive_message = message.get("interactive", {})
             nfm_reply = interactive_message.get("nfm_reply", {})
             response = nfm_reply.get("response_json", {})
             response = json.loads(response)
 
+            await whatsapp_service.mark_as_read(message["id"])
+            await whatsapp_service.send_typing_indicator(message["id"])
+
             type_location = response.get("type_location", None)
+
+
 
             if type_location == "house" or type_location == "business":
                 tag_location = response.get("tag_location", "Nueva dirección")
@@ -238,6 +207,10 @@ async def handle_message(wa_id: str, message: dict):
             interactive_message = message.get("interactive", {})
             list_reply = interactive_message.get("list_reply", {})
             id = list_reply.get("id", None)
+
+            await whatsapp_service.mark_as_read(message["id"])
+            await whatsapp_service.send_typing_indicator(message["id"])
+
 
             if id is not None:
                 loop = asyncio.get_event_loop()
