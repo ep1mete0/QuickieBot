@@ -637,14 +637,22 @@ def get_product_by_id(id: int):
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
         query = """
-            SELECT id, name, price, image_path FROM products WHERE id = %s
+            SELECT id, name, description, brand, volume, price, alcohol_percentage, image_path
+            FROM products
+            WHERE id = %s
+            LIMIT 1
         """
         cursor.execute(query, (id,))
         product = cursor.fetchone()
         cursor.close()
         conn.close()
-        
-        return product
+        if product:
+            # Asegurarse de que la ruta de la imagen sea completa
+            if product.get("image_path") and not product["image_path"].startswith("http"):
+                product["image_path"] = f"https://quickie.com.do/{product['image_path']}"
+            return product
+        else:
+            return None
     except Exception as e:
         print(f"Error en get_product_by_id({id}): {e}")
         return None
