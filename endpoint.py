@@ -226,6 +226,48 @@ def add_product_to_cart(product_id: int, quantity: int, user_id: int) -> str:
     except Exception as e:
         print("Endpoint Add Cart:", e)
         return False
+    
+def add_remove_to_cart(product_name: str, quantity: int, user_id: int) -> str:
+    """
+    Elimina un producto al carrito de compras.
+    Args:
+        product_name (str): El nombre del producto a agregar.
+        quantity (int): La cantidad del producto a eliminar.
+        user_id (int): El ID del usuario.
+    Returns:
+        str: El mensaje de éxito o error.
+    """
+    try:
+        print("product_name:", product_name)
+        print("quantity:", quantity)
+        print("user_id:", user_id)
+
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT id FROM products WHERE name = %s", (product_name,))
+        product = cursor.fetchone()
+        cursor.close()
+        conn.close()
+        
+        # print("product", product)
+
+        if product.get("id"):
+            url = "https://quickie.com.do/api/chatbot/cart.php"
+            params = {
+                "action": "remove",
+                "user_id": user_id,
+                "product_id": product.get("id"),
+                "quantity": quantity
+            }
+            
+            response = requests.get(url, params=params)
+            response = response.json()
+            
+            print("response cart:", response)
+            return True
+    except Exception as e:
+        print("Endpoint Add Cart:", e)
+        return False
 
 
 def get_user_orders(user_id: int) -> dict:
