@@ -254,7 +254,7 @@ def add_remove_to_cart(product_name: str, quantity: int, user_id: int) -> str:
         if product.get("id"):
             url = "https://quickie.com.do/api/chatbot/cart.php"
             params = {
-                "action": "remove",
+                "action": "reduce",
                 "user_id": user_id,
                 "product_id": product.get("id"),
                 "quantity": quantity
