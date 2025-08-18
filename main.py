@@ -1,4 +1,6 @@
+import os
 import asyncio
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect, BackgroundTasks
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
@@ -8,13 +10,34 @@ from routes import chatbot, users, webhooks, sql
 from connection_manager import connection_manager
 from fastapi.middleware.cors import CORSMiddleware
 from endpoint import endpoint_abandoned_cart, updated_notifications_cart_items
-from messages.text_message import text_message
-# from agent import agent
+from chains.chain_inmemory_store import load_products_to_vector_store
 from chains.chain_inmemory_store import vector_store
-# from scrapping import register_simple_user
+from whatsapp_service import whatsapp_service
 
-# FastAPI App con lifespan
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """
+    Gestiona el ciclo de vida de la aplicación.
+    Carga el catálogo de productos en segundo plano al iniciar.
+    """
+
+    print("🚀 La aplicación está iniciando...")
+    
+    async def run_load_products():
+        """Función asíncrona que ejecuta la carga en un hilo separado."""
+        print("⏳ Iniciando la carga del catálogo en segundo plano...")
+        try:
+            await asyncio.to_thread(load_products_to_vector_store)
+            print("✅ Catálogo cargado exitosamente en el vector store.")
+        except Exception as e:
+            print(f"❌ Error crítico al cargar el catálogo: {e}")
+
+    if os.getenv("RAILWAY_ENVIRONMENT") == "production":
+        asyncio.create_task(run_load_products())
+    yield
+    print("🛑 La aplicación se está cerrando.")
+
+app = FastAPI(lifespan=lifespan)
 
 crons = Crons(app)
 
@@ -34,10 +57,9 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
 
 # Load products to vector store - Usando BackgroundTasks para no bloquear
-@app.get("/load_vector")
+@app.get("/manual_load_vector")
 async def load_products(background_tasks: BackgroundTasks):
     def load_products_task():
-        from chains.chain_inmemory_store import load_products_to_vector_store
         load_products_to_vector_store()
     
     background_tasks.add_task(load_products_task)
@@ -172,7 +194,10 @@ async def abandoned_cart_endpoint():
     user_msg = f"""👀 Oye mi rey, noté que dejaste el carrito botao'... 😢\n\n¡Y tenía vainas buenas, eh! No te apures, que te lo tengo guardao' por si te animas a cerrar esa vuelta. 🛒\n\nDale click aquí y termina tu compra 👉"""
 
     for cart in abandoned_cart:
-        await text_message(wa_id=cart.get('wa_id'), content=user_msg)
+        await whatsapp_service.send_message(
+            wa_id=cart.get('wa_id'),
+            content=user_msg
+        )
         updated_list.append(f"{cart.get('id')}")
 
     if len(updated_list) > 0:
