@@ -11,17 +11,21 @@ from endpoint import (
 )
 from langchain_core.messages import HumanMessage, AIMessage
 from messages.handle_message_type import handle_message_type
-from messages.cart_list import return_cart_items
+from messages.signup_complete import signup_complete
 from messages.resume import show_resume
 from messages.background import background
 from agent import agent
-from utilities import buttons
+# from utilities import buttons
 from whatsapp_service import whatsapp_service
 
 async def handle_message(wa_id: str, message: dict):
     try:
         loop = asyncio.get_event_loop()
         user = await loop.run_in_executor(None, check_user_registered, wa_id)
+
+        if user is None:
+            await signup_complete(wa_id=wa_id, message_id=message.get("id", None))
+            return
 
         # Chatbot Disabled
         if user.get("enabled") is False:
