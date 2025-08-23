@@ -148,6 +148,7 @@ def register_user(name: str, email: str, password: str, phone: str, date_of_birt
             "status": "success"
         }
     except Exception as e:
+        print("[Error Register]:", e)
         return {
             "message": "No se pudo registrar el usuario",
             "status": "error"
