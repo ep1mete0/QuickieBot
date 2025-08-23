@@ -166,6 +166,10 @@ async def handle_message(wa_id: str, message: dict):
             nfm_reply = interactive_message.get("nfm_reply", {})
             response = nfm_reply.get("response_json", {})
             response = json.loads(response)
+            
+            print("*"*20)
+            print("[FLOW]:". response)
+            print("*"*20)
 
             await whatsapp_service.mark_as_read(message_id=message_id)
             await whatsapp_service.send_typing_indicator(message_id=message_id)
