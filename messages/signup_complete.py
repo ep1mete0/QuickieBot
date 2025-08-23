@@ -1,6 +1,6 @@
 from whatsapp_service import whatsapp_service
 
-async def signup_complete(wa_id: str, message_id: str):
+async def signup_complete(wa_id: str):
     try:
         await whatsapp_service.send_template({
             "messaging_product": "whatsapp",
