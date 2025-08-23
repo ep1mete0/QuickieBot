@@ -5,7 +5,10 @@ from endpoint import (
     check_user_registered,
     add_address,
     get_user_locations,
-    set_default_address
+    update_house_address,
+    update_apartment_address,
+    set_default_address,
+    register_user
 )
 from agent import agent
 from whatsapp_service import whatsapp_service
@@ -23,26 +26,29 @@ async def handle_message(wa_id: str, message: dict):
         user = await loop.run_in_executor(None, check_user_registered, wa_id)
         
         # User No exist
-        if user is None and message != "interactive":
+        if user is None:
             # UI
             await whatsapp_service.mark_as_read(message_id=message_id)
             await whatsapp_service.send_typing_indicator(message_id=message_id)
 
-            # Message
-            await signup_complete(wa_id=wa_id)
-
-            # Database & Socket
-            if message_type == "text":
+            if message_type != "interactive":
+                # Message
+                await signup_complete(wa_id=wa_id)
+                
+                # Database & Socket
                 await background(wa_id, [
                     HumanMessage(content=message.get("text", {}).get("body", ""))
                 ])
 
-            return {
-                "status": "ok"
-            }
+                return {
+                    "status": "ok"
+                }
+
+                
+            
         
         # User Disabled
-        if user.get("enabled") is False:
+        if user and user.get("enabled") is False:
             # Database & Socket
             await background(wa_id, [
                 HumanMessage(content=message.get("text", {}).get("body", ""))
@@ -75,6 +81,10 @@ async def handle_message(wa_id: str, message: dict):
                 HumanMessage(content=ai_messages[0].content),
                 AIMessage(content=ai_messages[1].content)
             ])
+
+
+            # Capturar productos no encontrados
+            # ...
 
         elif message_type == "location":
             # UI
@@ -206,9 +216,68 @@ async def handle_message(wa_id: str, message: dict):
                 response = nfm_reply.get("response_json", {})
                 response = json.loads(response)
         
-                print("*"*20)
-                print("[FLOW]:", response)
-                print("*"*20)
+
+                # Locations Form
+                type_location = response.get("type_location", None)
+                
+                if type_location == "house" or type_location == "business":
+                    tag_location = response.get("tag_location", "Nueva dirección")
+                    house_number = response.get("house_number", None)
+                    house_references = response.get("house_references", None)
+                    
+                    update_house_address(
+                        user.get("id"),
+                        tag_location,
+                        type_location,
+                        house_number,
+                        house_references
+                    )
+  
+                    await show_resume(user_id=user.get("id"), wa_id=wa_id)
+
+                elif type_location == "apartment":
+                    tag_location = response.get("tag_location", None)
+                    apartment_name = response.get("apartment_name", None)
+                    apartment_number = response.get("apartment_number", None)
+                    apartment_references = response.get("apartment_references", None)
+                    
+                    update_apartment_address(
+                        user.get("id"),
+                        tag_location,
+                        type_location,
+                        apartment_name,
+                        apartment_number,
+                        apartment_references
+                    )
+                    
+                    await show_resume(user_id=user.get("id"), wa_id=wa_id)
+
+                # Feedback Form
+                feedback = response.get("improvement_feedback", None)        
+
+                if feedback:
+                    try:
+                        print("[Feedback]:", feedback)
+                        await whatsapp_service.send_message(wa_id, "Tu opinión no es solo un número, es una guía para seguir cocinando experiencias de otro nivel. 🍽️🔥 Si te gustó, genial. Si no tanto, estamos aquí para mejorar. ¡Vamos con toda!", message_id)
+                    except Exception as e:
+                        print("[Error improvement_feedback]:", e)
+
+                # Register Form
+                name = response.get("name", None)
+
+                if name:
+                    email = response.get("email", "")
+                    password = response.get("password", "")
+                    date_of_birth = response.get("date_of_birth", "")
+                    preferences = response.get("preferences", [])
+
+                    register_user(name, email, password, wa_id, date_of_birth, preferences)
+                    
+                    await whatsapp_service.send_message(
+                        to=wa_id,
+                        body="¡Bienvenido al corillo, mi rey! 🎉 Ya estás dentro.\n\n¿Quieres la experiencia nivel leyenda?\n👉 Descarga la app y llévate el sazón pa' donde vayas.\n\n*Android:* https://play.google.com/store/apps/details?id=com.quickstoreandroid\n*iOS:* https://apps.apple.com/do/app/quickie/id1610885692",
+                        message_id=message_id
+                    )
                 
             except Exception as e:
                 print("[Error nfm_reply]:", e)
