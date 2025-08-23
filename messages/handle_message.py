@@ -23,7 +23,7 @@ async def handle_message(wa_id: str, message: dict):
         user = await loop.run_in_executor(None, check_user_registered, wa_id)
         
         # User No exist
-        if user is None:
+        if user is None and message != "interactive":
             # UI
             await whatsapp_service.mark_as_read(message_id=message_id)
             await whatsapp_service.send_typing_indicator(message_id=message_id)
@@ -43,10 +43,6 @@ async def handle_message(wa_id: str, message: dict):
         
         # User Disabled
         if user.get("enabled") is False:
-            # UI
-            await whatsapp_service.mark_as_read(message_id=message_id)
-            await whatsapp_service.send_typing_indicator(message_id=message_id)
-
             # Database & Socket
             await background(wa_id, [
                 HumanMessage(content=message.get("text", {}).get("body", ""))
