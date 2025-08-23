@@ -1,3 +1,4 @@
+import re
 import json
 import asyncio
 from messages.handle_message_type import handle_message_type
@@ -16,6 +17,7 @@ from langchain_core.messages import HumanMessage, AIMessage
 from messages.signup_complete import signup_complete
 from messages.background import background
 from messages.resume import show_resume
+from scrapping import register_simple_user
 
 async def handle_message(wa_id: str, message: dict):
     try:
@@ -83,8 +85,18 @@ async def handle_message(wa_id: str, message: dict):
             ])
 
 
-            # Capturar productos no encontrados
-            # ...
+            #Unregistered products            
+            frases_activadoras = [
+                "no tenemos", "no lo tenemos", "no me salió", "no me sale",
+                "no vendemos", "no tengo", "no me aparece"
+            ]
+
+            if any(re.search(frase, ai_messages[1].content.lower()) for frase in frases_activadoras):
+                asyncio.create_task(register_simple_user(
+                    producto=re.sub(r'[^\x00-\x7F]+', '', message_text[:80]),
+                    usuario=user.get("name", ""),
+                    telefono=wa_id
+                ))
 
         elif message_type == "location":
             # UI
@@ -275,7 +287,7 @@ async def handle_message(wa_id: str, message: dict):
                     
                     await whatsapp_service.send_message(
                         to=wa_id,
-                        body="¡Bienvenido al corillo, mi rey! 🎉 Ya estás dentro.\n\n¿Quieres la experiencia nivel leyenda?\n👉 Descarga la app y llévate el sazón pa' donde vayas.\n\n*Android:* https://play.google.com/store/apps/details?id=com.quickstoreandroid\n*iOS:* https://apps.apple.com/do/app/quickie/id1610885692",
+                        body="¡Bienvenido al corillo, mi rey! 🎉 Ya estás dentro.\n\n👉 Descarga la app y llévate el sazón pa' donde vayas.\n\n*Android:* https://play.google.com/store/apps/details?id=com.quickstoreandroid\n\n*iOS:* https://apps.apple.com/do/app/quickie/id1610885692",
                         message_id=message_id
                     )
                 
