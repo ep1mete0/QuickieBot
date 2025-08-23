@@ -57,17 +57,17 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
 
 # Load products to vector store - Usando BackgroundTasks para no bloquear
-@app.get("/manual_load_vector")
-async def load_products(background_tasks: BackgroundTasks):
-    def load_products_task():
-        load_products_to_vector_store()
+# @app.get("/manual_load_vector")
+# async def load_products(background_tasks: BackgroundTasks):
+#     def load_products_task():
+#         load_products_to_vector_store()
     
-    background_tasks.add_task(load_products_task)
-    return {"message": "Products loading started in background"}
+#     background_tasks.add_task(load_products_task)
+#     return {"message": "Products loading started in background"}
 
-@app.get("/search_product_vector")
-def search_product_vector(product: str):
-    return vector_store.similarity_search(product, k=100)
+# @app.get("/search_product_vector")
+# def search_product_vector(product: str):
+#     return vector_store.similarity_search(product, k=100)
 
 # @app.get("/register_products")
 # def register_products_endpoint(background_tasks: BackgroundTasks):
@@ -88,7 +88,7 @@ async def read_item(request: Request):
 # Rest API Routes
 app.include_router(users.router)
 app.include_router(chatbot.router)
-app.include_router(sql.router)
+# app.include_router(sql.router)
 app.include_router(webhooks.router)
 app.include_router(get_cron_router())
 
