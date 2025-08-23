@@ -275,7 +275,7 @@ async def handle_message(wa_id: str, message: dict):
                     
                     await whatsapp_service.send_message(
                         to=wa_id,
-                        body="¡Bienvenido al corillo, mi rey! 🎉 Ya estás dentro.\n\n¿Quieres la experiencia nivel leyenda?\n👉 Descarga la app y llévate el sazón pa' donde vayas.\n\n*Android:* https://play.google.com/store/apps/details?id=com.quickstoreandroid\n*iOS:* https://apps.apple.com/do/app/quickie/id1610885692",
+                        body="¡Bienvenido al corillo, mi rey! 🎉 Ya estás dentro.\n\n👉 Descarga la app y llévate el sazón pa' donde vayas.\n\n*Android:* https://play.google.com/store/apps/details?id=com.quickstoreandroid\n\n*iOS:* https://apps.apple.com/do/app/quickie/id1610885692",
                         message_id=message_id
                     )
                 
