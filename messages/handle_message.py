@@ -20,24 +20,27 @@ from whatsapp_service import whatsapp_service
 
 async def handle_message(wa_id: str, message: dict):
     try:
+        message_id = message.get("id", None)
+        message_type = message.get("type", None)
+        
         loop = asyncio.get_event_loop()
         user = await loop.run_in_executor(None, check_user_registered, wa_id)
 
-        if user is None:
-            await signup_complete(wa_id=wa_id, message_id=message.get("id", None))
-            return
-
         # Chatbot Disabled
-        if user.get("enabled") is False:
+        if user and user.get("enabled") is False:
             message_text = await handle_message_type(message)
-            await background(wa_id, ai_messages=[])
+            
+            await whatsapp_service.mark_as_read(message_id=message_id)
+            await whatsapp_service.send_typing_indicator(message_id=message_id)
+            
+            await background(wa_id, ai_messages=[
+                HumanMessage(content=message_text)
+            ])
+
             return
         
-        message_id = message.get("id", None)
-        message_type = message.get("type", None)
 
         if message_type in {"text", "audio", "reaction"}:
-            # Message Text
             message_text = await handle_message_type(message)
 
             await whatsapp_service.mark_as_read(message["id"])
@@ -65,7 +68,7 @@ async def handle_message(wa_id: str, message: dict):
             longitude = location.get("longitude", None)
             name = location.get("name", "Nueva dirección")
 
-            await whatsapp_service.mark_as_read(message_id)
+            await whatsapp_service.mark_as_read(message_id=message_id)
             await whatsapp_service.send_typing_indicator(message_id=message_id)
 
             loop = asyncio.get_event_loop()
@@ -112,7 +115,7 @@ async def handle_message(wa_id: str, message: dict):
             button_reply = interactive_message.get("button_reply", {})
             button_id = button_reply.get("id", "")
             
-            await whatsapp_service.mark_as_read(message_id)
+            await whatsapp_service.mark_as_read(message_id=message_id)
             await whatsapp_service.send_typing_indicator(message_id=message_id)
             
             if button_id == "confirm_payment":
@@ -161,8 +164,8 @@ async def handle_message(wa_id: str, message: dict):
             response = nfm_reply.get("response_json", {})
             response = json.loads(response)
 
-            await whatsapp_service.mark_as_read(message["id"])
-            await whatsapp_service.send_typing_indicator(message["id"])
+            await whatsapp_service.mark_as_read(message_id=message_id)
+            await whatsapp_service.send_typing_indicator(message_id=message_id)
 
             type_location = response.get("type_location", None)
 
@@ -249,6 +252,9 @@ async def handle_message(wa_id: str, message: dict):
                 await show_resume(user_id=user.get("id"), wa_id=wa_id)
             except Exception as e:
                 print("Error set location:", e)
+
+        elif user is None:
+            await signup_complete(wa_id=wa_id, message_id=message.get("id", None))
 
     except Exception as e:
         print("Error in handle_message:", e)
