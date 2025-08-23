@@ -15,7 +15,6 @@ from messages.signup_complete import signup_complete
 from messages.resume import show_resume
 from messages.background import background
 from agent import agent
-# from utilities import buttons
 from whatsapp_service import whatsapp_service
 
 async def handle_message(wa_id: str, message: dict):
@@ -29,8 +28,12 @@ async def handle_message(wa_id: str, message: dict):
         if user is None and message_type != "interactive":
             await signup_complete(wa_id=wa_id)
 
-        # Chatbot Disabled
-        if user.get("enabled") is False:
+            return {
+                "status": "ok",
+                "message": "User SignUp"
+            }
+
+        elif user.get("enabled") is False:
             message_text = await handle_message_type(message)
             
             await whatsapp_service.mark_as_read(message_id=message_id)
@@ -40,10 +43,13 @@ async def handle_message(wa_id: str, message: dict):
                 HumanMessage(content=message_text)
             ])
 
-            return
+            return {
+                "status": "ok",
+                "message": "User is disabled"
+            }
         
 
-        if message_type in {"text", "audio", "reaction"}:
+        elif message_type in {"text", "audio", "reaction"}:
             message_text = await handle_message_type(message)
 
             await whatsapp_service.mark_as_read(message["id"])
@@ -58,11 +64,15 @@ async def handle_message(wa_id: str, message: dict):
                 message_id=message_id
             )
 
-            # Save Messages
             await background(wa_id, [
                 HumanMessage(content=ai_messages[0].content),
                 AIMessage(content=ai_messages[1].content)
             ])
+
+            return {
+                "status": "ok",
+                "message": "success"
+            }
 
         elif message_type == "location":
             location = message.get("location", {})
@@ -76,11 +86,6 @@ async def handle_message(wa_id: str, message: dict):
 
             loop = asyncio.get_event_loop()
             await loop.run_in_executor(None, add_address, user.get("id"), name, address, latitude, longitude)
-
-
-            await background(wa_id, [
-                HumanMessage(content=name + " " + address)
-            ])
 
             await whatsapp_service.send_template({
                 "messaging_product": "whatsapp",
@@ -112,6 +117,16 @@ async def handle_message(wa_id: str, message: dict):
                     ]
                 }
             })
+
+            await background(wa_id, [
+                HumanMessage(content=name + " " + address),
+                AIMessage(content="¡Ubicación recibida! Ahora danos un par de pistas para evitar jugar escondidas 😉.")
+            ])
+
+            return {
+                "status": "ok",
+                "message": "success"
+            }
 
         elif message_type == "interactive" and message.get("interactive", {}).get("type", "") == "button_reply":
             interactive_message = message.get("interactive", {})
