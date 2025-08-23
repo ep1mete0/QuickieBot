@@ -219,7 +219,11 @@ async def handle_message(wa_id: str, message: dict):
                     password = response.get("password", "")
                     date_of_birth = response.get("date_of_birth", "")
                     preferences = response.get("preferences", [])
-
+                    
+                    print("*"*20)
+                    print(name, email, password, wa_id, date_of_birth, preferences)
+                    print("*"*20)
+                    
                     register_user(name, email, password, wa_id, date_of_birth, preferences)
 
                     await whatsapp_service.send_message(
