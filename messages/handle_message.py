@@ -26,8 +26,11 @@ async def handle_message(wa_id: str, message: dict):
         loop = asyncio.get_event_loop()
         user = await loop.run_in_executor(None, check_user_registered, wa_id)
 
+        if user is None and message_type != "interactive":
+            await signup_complete(wa_id=wa_id)
+
         # Chatbot Disabled
-        if user and user.get("enabled") is False:
+        if user.get("enabled") is False:
             message_text = await handle_message_type(message)
             
             await whatsapp_service.mark_as_read(message_id=message_id)
@@ -252,9 +255,6 @@ async def handle_message(wa_id: str, message: dict):
                 await show_resume(user_id=user.get("id"), wa_id=wa_id)
             except Exception as e:
                 print("Error set location:", e)
-
-        elif user is None:
-            await signup_complete(wa_id=wa_id, message_id=message.get("id", None))
 
     except Exception as e:
         print("Error in handle_message:", e)
