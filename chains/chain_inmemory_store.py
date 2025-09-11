@@ -12,7 +12,7 @@ vector_store = InMemoryVectorStore(embedding=embeddings)
 def load_products_from_sql() -> list[tuple[str, str, str, float]]:
     db = get_db_connection()
     cursor = db.cursor(dictionary=True)
-    cursor.execute("SELECT id, name, description, brand, volume, price, alcohol_percentage, image_path FROM products")
+    cursor.execute("SELECT id, stock_quantity AS stock, name, description, brand, volume, price, alcohol_percentage, image_path FROM products")
     products = cursor.fetchall()
     cursor.close()
     db.close()
@@ -47,6 +47,7 @@ def load_products_to_vector_store():
                     "id": product['id'],
                     "name": product['name'],
                     "price": product['price'],
+                    "stock": product['stock'],
                     "brand": product['brand'],
                     "volume": product['volume'],
                     "description": product['description'],

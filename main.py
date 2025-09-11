@@ -88,7 +88,7 @@ async def read_item(request: Request):
 # Rest API Routes
 app.include_router(users.router)
 app.include_router(chatbot.router)
-# app.include_router(sql.router)
+app.include_router(sql.router)
 app.include_router(webhooks.router)
 app.include_router(get_cron_router())
 
