@@ -25,7 +25,7 @@ def show_product(products: list[str]) -> str:
         for doc in docs:
             meta = doc.metadata  # asumiendo que guardas name, price, stock
             formatted_docs.append(
-                f"*{meta['name']}:* {meta['stock']} und = RD${meta['price']}"
+                f"*{meta['name']}:* {meta['stock']} und = RD${meta['price']} ID: {meta['id']}"
             )
 
         return "\n".join(formatted_docs)
