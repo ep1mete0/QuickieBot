@@ -17,12 +17,18 @@ def show_product(products: list[str]) -> str:
         docs = []
 
         for product in products:
-            results = vector_store.similarity_search(product, k=25)
+            results = vector_store.similarity_search(product, k=200)
             docs.extend(results)
 
-        return docs
+        formatted_docs = []
+        for doc in docs:
+            meta = doc.metadata  # asumiendo que guardas name, price, stock
+            formatted_docs.append(f"*{meta['name']}:* {meta['volume']} und = RD${meta['price']}")
+        return "\n".join(formatted_docs)
+
+        # return docs
     except Exception as e:
-        print(f"Error Tool 'show_products'({product}): {e}")
+        print(f"Error Tool 'show_products': {e}")
         return []
 
 @tool
